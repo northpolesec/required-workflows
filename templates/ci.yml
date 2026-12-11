@@ -1,0 +1,43 @@
+name: CI
+on:
+  pull_request:
+  # A merge queue waits for required-ci too. Without this trigger the check
+  # never reports in the queue, and the queue stalls.
+  merge_group:
+    types: [checks_requested]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  example:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: echo "Build and test here."
+
+  example-called:
+    uses: ./.github/workflows/called.yml
+
+  required-ci:
+    # A skipped gate counts as passing, so the gate must always run.
+    if: always()
+    # Every job in this file, except optional ones.
+    needs: [example, example-called]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every needed job succeeded or was skipped
+        # Explicit, so a workflow-level defaults.run.shell cannot make this step a no-op.
+        shell: bash
+        # Through env, not inline in the script, so job results cannot inject code.
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          jq -e 'length > 0 and all(.[]; .result == "success" or .result == "skipped")' <<<"$NEEDS"

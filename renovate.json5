@@ -2,4 +2,7 @@
 	extends: [
 		"local>northpolesec/renovate-config:default.json5",
 	],
+	"github-actions": {
+		managerFilePatterns: ["templates/*.yml"],
+	},
 }
