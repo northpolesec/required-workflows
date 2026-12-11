@@ -12,6 +12,28 @@ If a pull request has no issue, add a line to the body that starts with `No-Issu
 
 If the check fails, add the key to the title or the body, or add a `No-Issue:` line to the body. Then push a commit or run the check again. GitHub does not run the check again when you only edit the title or the body.
 
+## Required CI Gate
+
+The `required-ci` job is a fan-in gate. It passes only when every job that it needs succeeded or was skipped. One organization ruleset can then require the `required-ci` check in every repository, so each repository lists its own gating jobs.
+
+To adopt the gate:
+
+1. Copy [`templates/ci.yml`](templates/ci.yml) to `.github/workflows/ci.yml` in your repository.
+2. Replace the example jobs with your jobs.
+3. Put the name of each gating job in the `needs` list of `required-ci`.
+4. If a gating workflow is in a different file, change its trigger to `workflow_call`. Then call it from a job in `ci.yml`, as the `example-called` job calls [`templates/called.yml`](templates/called.yml).
+5. Add this rule to the `AGENTS.md` file of your repository:
+
+   > When you add a job to `ci.yml` or to a workflow it calls, add it to `required-ci` `needs`, unless the job is optional.
+
+Optional jobs are the jobs that are not in `needs`. A red optional job does not block a merge.
+
+When a job inside a called workflow fails, the result of the caller job is `failure`. As a result, the gate fails.
+
+A skipped job passes the gate, because path filters skip jobs on purpose. A job that is skipped because an upstream job failed has that upstream job in `needs` too, so the gate still fails.
+
+Do not change the gate job when you copy it. The comments in the template give the reason for each line.
+
 ## Test
 
 ```sh
