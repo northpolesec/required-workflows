@@ -18,8 +18,8 @@ The `required-ci` job is a fan-in gate. It passes only when every job that it ne
 
 To adopt the gate:
 
-1. Copy [`templates/ci.yml`](templates/ci.yml) to `.github/workflows/ci.yml` in your repository.
-2. Replace the example jobs with your jobs.
+1. Copy [`templates/ci.yml`](templates/ci.yml) and [`templates/called.yml`](templates/called.yml) to `.github/workflows/` in your repository.
+2. Replace the example jobs with your jobs. If you remove `example-called`, delete `called.yml`.
 3. Put the name of each gating job in the `needs` list of `required-ci`.
 4. If a gating workflow is in a different file, change its trigger to `workflow_call`. Then call it from a job in `ci.yml`, as the `example-called` job calls [`templates/called.yml`](templates/called.yml).
 5. Add this rule to the `AGENTS.md` file of your repository:
@@ -30,9 +30,11 @@ Optional jobs are the jobs that are not in `needs`. A red optional job does not 
 
 When a job inside a called workflow fails, the result of the caller job is `failure`. As a result, the gate fails.
 
-A skipped job passes the gate, because path filters skip jobs on purpose. A job that is skipped because an upstream job failed has that upstream job in `needs` too, so the gate still fails.
+A skipped job passes the gate, because job `if:` conditions skip jobs on purpose, for example after a path filter step. If a gating job is skipped because a gating job before it failed, the failed job is in the `needs` of the gate too. As a result, the gate still fails. Do not make a gating job depend on an optional job.
 
-Do not change the gate job when you copy it. The comments in the template give the reason for each line.
+Do not put `paths` or `paths-ignore` on the `ci.yml` triggers. If the workflow does not run, `required-ci` never reports, and the merge stays blocked.
+
+Do not change the gate job when you copy it. The comments in the template give the reasons for the lines that are not obvious.
 
 ## Test
 
