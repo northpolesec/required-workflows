@@ -20,13 +20,13 @@ To adopt the gate:
 
 1. Copy [`templates/ci.yml`](templates/ci.yml) and [`templates/called.yml`](templates/called.yml) to `.github/workflows/` in your repository.
 2. Replace the example jobs with your jobs. If you remove `example-called`, delete `called.yml`.
-3. Put the name of each gating job in the `needs` list of `required-ci`.
+3. Put the job ID of each gating job defined in `ci.yml` in the `needs` list of `required-ci`.
 4. If a gating workflow is in a different file, change its trigger to `workflow_call`. Then call it from a job in `ci.yml`, as the `example-called` job calls [`templates/called.yml`](templates/called.yml).
 5. Add this rule to the `AGENTS.md` file of your repository:
 
-   > When you add a job to `ci.yml` or to a workflow it calls, add it to `required-ci` `needs`, unless the job is optional.
+   > When you add a required job to `ci.yml`, add its job ID to `required-ci` `needs`. For a called workflow, add its caller job ID from `ci.yml`, such as `example-called`. That caller covers all jobs inside the called workflow.
 
-Optional jobs are the jobs that are not in `needs`. A red optional job does not block a merge.
+Optional jobs in `ci.yml` are the jobs that are not in `needs`. A failed optional job in `ci.yml` does not block a merge. Keep optional jobs outside called workflows that the gate needs.
 
 When a job inside a called workflow fails, the result of the caller job is `failure`. As a result, the gate fails.
 
